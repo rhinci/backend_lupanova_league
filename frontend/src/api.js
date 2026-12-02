@@ -1,0 +1,76 @@
+const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:8000";
+
+export class ApiError extends Error {
+  constructor(status, message, field = null) {
+    super(message);
+    this.status = status;
+    this.field = field;
+  }
+}
+
+export async function apiRequest(path, { method = "GET", body, token } = {}) {
+  const headers = {};
+  if (body !== undefined) {
+    headers["Content-Type"] = "application/json";
+  }
+  if (token) {
+    headers["Authorization"] = `Bearer ${token}`;
+  }
+
+  let response;
+  try {
+    response = await fetch(API_URL + path, {
+      method,
+      headers,
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+    });
+  } catch {
+    throw new ApiError(
+      0,
+      "Нет связи с сервером. Проверьте, что бэкенд запущен.",
+    );
+  }
+
+  if (response.status === 204) {
+    return null;
+  }
+
+  let data = null;
+  try {
+    data = await response.json();
+  } catch {
+    // тело не JSON, оставляем null
+  }
+
+  if (!response.ok) {
+    throw new ApiError(
+      response.status,
+      data?.error ?? "Неизвестная ошибка",
+      data?.field ?? null,
+    );
+  }
+  return data;
+}
+
+export function getTeams(limit = 20, offset = 0) {
+  return apiRequest(`/api/teams?limit=${limit}&offset=${offset}`);
+}
+
+export function register(username, password) {
+  return apiRequest("/auth/register", {
+    method: "POST",
+    body: { username, password },
+  });
+}
+
+export async function login(username, password) {
+  const data = await apiRequest("/auth/login", {
+    method: "POST",
+    body: { username, password },
+  });
+  return data.access_token;
+}
+
+export function getMe(token) {
+  return apiRequest("/auth/me", { token });
+}
