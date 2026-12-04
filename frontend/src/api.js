@@ -24,13 +24,13 @@ function errorText(status, data) {
   return data?.error ?? FALLBACK_TEXT[status] ?? "Неизвестная ошибка";
 }
 
-export async function apiRequest(path, { method = "GET", body, token } = {}) {
+export async function apiRequest(path, { method = "GET", body, csrf } = {}) {
   const headers = {};
   if (body !== undefined) {
     headers["Content-Type"] = "application/json";
   }
-  if (token) {
-    headers["Authorization"] = `Bearer ${token}`;
+  if (csrf) {
+    headers["X-CSRF-Token"] = csrf;
   }
 
   let response;
@@ -38,6 +38,7 @@ export async function apiRequest(path, { method = "GET", body, token } = {}) {
     response = await fetch(API_URL + path, {
       method,
       headers,
+      credentials: "include",
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });
   } catch {
@@ -79,28 +80,37 @@ export function register(username, password) {
   });
 }
 
+// Вход: сервер ставит cookie, а в ответе возвращает CSRF-токен
 export async function login(username, password) {
-  const data = await apiRequest("/auth/login", {
+  const data = await apiRequest("/auth/session", {
     method: "POST",
     body: { username, password },
   });
-  return data.access_token;
+  return data.csrf_token;
 }
 
-export function getMe(token) {
-  return apiRequest("/auth/me", { token });
+export function logout() {
+  return apiRequest("/auth/logout", { method: "POST" });
 }
 
-export function createTeam(team, token) {
-  return apiRequest("/api/teams", { method: "POST", body: team, token });
+export function getMe() {
+  return apiRequest("/auth/me");
 }
 
-export function deleteTeam(id, token) {
-  return apiRequest(`/api/teams/${id}`, { method: "DELETE", token });
+export function getCsrf() {
+  return apiRequest("/auth/csrf");
 }
 
-export function updateTeam(id, team, token) {
-  return apiRequest(`/api/teams/${id}`, { method: "PATCH", body: team, token });
+export function createTeam(team, csrf) {
+  return apiRequest("/api/teams", { method: "POST", body: team, csrf });
+}
+
+export function updateTeam(id, team, csrf) {
+  return apiRequest(`/api/teams/${id}`, { method: "PATCH", body: team, csrf });
+}
+
+export function deleteTeam(id, csrf) {
+  return apiRequest(`/api/teams/${id}`, { method: "DELETE", csrf });
 }
 
 export function getTeam(id) {
@@ -111,10 +121,10 @@ export function getPlayers(teamId) {
   return apiRequest(`/api/teams/${teamId}/players`);
 }
 
-export function createPlayer(teamId, player, token) {
+export function createPlayer(teamId, player, csrf) {
   return apiRequest(`/api/teams/${teamId}/players`, {
     method: "POST",
     body: player,
-    token,
+    csrf,
   });
 }

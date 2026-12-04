@@ -107,7 +107,7 @@ function PlayerForm({ onSubmit }) {
 
 function TeamPage({ session }) {
   const { id } = useParams()
-  const { token, user, notify, handleAuthError } = session
+  const { csrf, user, notify, handleAuthError } = session
 
   const [team, setTeam] = useState(null)
   const [players, setPlayers] = useState([])
@@ -140,7 +140,7 @@ function TeamPage({ session }) {
 
   async function handleAddPlayer(values) {
     try {
-      await createPlayer(id, values, token)
+      await createPlayer(id, values, csrf)
       notify({ text: 'Игрок добавлен', severity: 'success' })
       setRefresh((n) => n + 1)
     } catch (err) {

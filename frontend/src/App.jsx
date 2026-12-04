@@ -1,37 +1,71 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Alert, AppBar, Button, Container, Snackbar, Toolbar, Typography } from '@mui/material'
 import { Link as RouterLink, Route, Routes } from 'react-router-dom'
-import { getMe } from './api'
+import { getCsrf, getMe, logout } from './api'
 import LoginDialog from './LoginDialog'
 import TeamsPage from './TeamsPage'
 import TeamPage from './TeamPage'
 
 function App() {
-  const [token, setToken] = useState(null)
+  const [csrf, setCsrf] = useState(null)
   const [user, setUser] = useState(null)
+  const [restoring, setRestoring] = useState(true)
   const [loginOpen, setLoginOpen] = useState(false)
   const [message, setMessage] = useState(null)
 
-  async function handleLoggedIn(newToken) {
-    const me = await getMe(newToken)
-    setToken(newToken)
+  // Спрашиваем сервер, кто мы: cookie уходит сама, токена на странице нет
+  async function syncSession() {
+    try {
+      const me = await getMe()
+      const data = await getCsrf()
+      setUser(me)
+      setCsrf(data.csrf_token)
+      return true
+    } catch {
+      return false
+    }
+  }
+
+  useEffect(() => {
+    syncSession().finally(() => setRestoring(false))
+  }, [])
+
+  async function handleLoggedIn(newCsrf) {
+    const me = await getMe()
+    setCsrf(newCsrf)
     setUser(me)
   }
 
-  function handleLogout() {
-    setToken(null)
+  function forgetSession() {
+    setCsrf(null)
     setUser(null)
   }
 
-  function handleAuthError(err) {
-    if (err.status !== 401 || !token) return false
-    handleLogout()
-    setMessage({ text: 'Сессия истекла, войдите снова', severity: 'warning' })
-    setLoginOpen(true)
-    return true
+  async function handleLogout() {
+    try {
+      await logout()
+      forgetSession()
+    } catch (err) {
+      setMessage({ text: err.message, severity: 'error' })
+    }
   }
 
-  const session = { token, user, notify: setMessage, handleAuthError }
+  function handleAuthError(err) {
+    if (err.status === 401 && user) {
+      forgetSession()
+      setMessage({ text: 'Сессия истекла, войдите снова', severity: 'warning' })
+      setLoginOpen(true)
+      return true
+    }
+    if (err.status === 403 && err.message.includes('CSRF')) {
+      syncSession()
+      setMessage({ text: 'Сессия обновилась, повторите действие', severity: 'warning' })
+      return true
+    }
+    return false
+  }
+
+  const session = { csrf, user, notify: setMessage, handleAuthError }
 
   return (
     <>
@@ -45,20 +79,21 @@ function App() {
           >
             Спортивная лига
           </Typography>
-          {user ? (
-            <>
-              <Typography sx={{ mr: 2 }}>
-                {user.username} ({user.role})
-              </Typography>
-              <Button color="inherit" onClick={handleLogout}>
-                Выйти
+          {!restoring &&
+            (user ? (
+              <>
+                <Typography sx={{ mr: 2 }}>
+                  {user.username} ({user.role})
+                </Typography>
+                <Button color="inherit" onClick={handleLogout}>
+                  Выйти
+                </Button>
+              </>
+            ) : (
+              <Button color="inherit" onClick={() => setLoginOpen(true)}>
+                Войти
               </Button>
-            </>
-          ) : (
-            <Button color="inherit" onClick={() => setLoginOpen(true)}>
-              Войти
-            </Button>
-          )}
+            ))}
         </Toolbar>
       </AppBar>
 

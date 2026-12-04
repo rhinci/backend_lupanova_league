@@ -24,7 +24,7 @@ import { createTeam, deleteTeam, getTeams, updateTeam } from './api'
 import TeamDialog from './TeamDialog'
 
 function TeamsPage({ session }) {
-  const { token, user, notify, handleAuthError } = session
+  const { csrf, user, notify, handleAuthError } = session
 
   const [teams, setTeams] = useState([])
   const [loading, setLoading] = useState(true)
@@ -68,10 +68,10 @@ function TeamsPage({ session }) {
     const editingTeam = teamDialog.team
     try {
       if (editingTeam) {
-        const updated = await updateTeam(editingTeam.id, values, token)
+        const updated = await updateTeam(editingTeam.id, values, csrf)
         notify({ text: `Команда «${updated.name}» сохранена`, severity: 'success' })
       } else {
-        const created = await createTeam(values, token)
+        const created = await createTeam(values, csrf)
         notify({ text: `Команда создана, id ${created.id}`, severity: 'success' })
       }
       setRefresh((n) => n + 1)
@@ -88,7 +88,7 @@ function TeamsPage({ session }) {
     const team = teamToDelete
     setTeamToDelete(null)
     try {
-      await deleteTeam(team.id, token)
+      await deleteTeam(team.id, csrf)
       notify({ text: `Команда «${team.name}» удалена`, severity: 'success' })
     } catch (err) {
       if (!handleAuthError(err)) {
