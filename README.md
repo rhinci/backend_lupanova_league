@@ -169,6 +169,8 @@ erDiagram
 - CORS: бэкенд принимает запросы только с адреса из `CORS_ALLOWED_ORIGINS`. Страница и бэкенд на разных портах, то есть это разные origin, и без этого браузер не отдал бы странице ответы API.
 - XSS: данные из базы выводятся как текст (`{team.name}` в React), `dangerouslySetInnerHTML` не используется.
 - Токен входа хранится в памяти страницы, а не в `localStorage`; после обновления страницы нужно войти заново.
+- Заголовки: API отдаёт `X-Content-Type-Options: nosniff` (фильтр `SecurityHeadersFilter`), у страницы `Content-Security-Policy` без `'unsafe-inline'` в `script-src` (настроен в `frontend/vite.config.js`).
+- Страница с CSP запускается сборкой: `npm run build && npm run preview` (порт 5173). Для разработки: `npm run dev`.
 
 ## Интерфейс
 
