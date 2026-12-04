@@ -98,3 +98,7 @@ export function createTeam(team, token) {
 export function deleteTeam(id, token) {
   return apiRequest(`/api/teams/${id}`, { method: "DELETE", token });
 }
+
+export function updateTeam(id, team, token) {
+  return apiRequest(`/api/teams/${id}`, { method: "PATCH", body: team, token });
+}

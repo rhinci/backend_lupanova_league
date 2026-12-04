@@ -22,7 +22,7 @@ import {
   Toolbar,
   Typography,
 } from '@mui/material'
-import { createTeam, deleteTeam, getMe, getTeams } from './api'
+import { createTeam, deleteTeam, getMe, getTeams, updateTeam } from './api'
 import LoginDialog from './LoginDialog'
 import TeamDialog from './TeamDialog'
 
@@ -35,7 +35,7 @@ function App() {
   const [token, setToken] = useState(null)
   const [user, setUser] = useState(null)
   const [loginOpen, setLoginOpen] = useState(false)
-  const [teamDialogOpen, setTeamDialogOpen] = useState(false)
+  const [teamDialog, setTeamDialog] = useState({ open: false, team: null, key: 0 })
   const [teamToDelete, setTeamToDelete] = useState(null)
   const [message, setMessage] = useState(null)
 
@@ -80,10 +80,32 @@ function App() {
     return true
   }
 
-  async function handleCreateTeam(values) {
-    const created = await createTeam(values, token)
-    setMessage({ text: `Команда создана, id ${created.id}`, severity: 'success' })
-    setRefresh((n) => n + 1)
+  function openTeamDialog(team = null) {
+    setTeamDialog((prev) => ({ open: true, team, key: prev.key + 1 }))
+  }
+
+  function closeTeamDialog() {
+    setTeamDialog((prev) => ({ ...prev, open: false }))
+  }
+
+  async function handleSaveTeam(values) {
+    const editingTeam = teamDialog.team
+    try {
+      if (editingTeam) {
+        const updated = await updateTeam(editingTeam.id, values, token)
+        setMessage({ text: `Команда «${updated.name}» сохранена`, severity: 'success' })
+      } else {
+        const created = await createTeam(values, token)
+        setMessage({ text: `Команда создана, id ${created.id}`, severity: 'success' })
+      }
+      setRefresh((n) => n + 1)
+    } catch (err) {
+      handleAuthError(err)
+      if (err.status === 404) {
+        setRefresh((n) => n + 1)
+      }
+      throw err
+    }
   }
 
   async function handleConfirmDelete() {
@@ -100,7 +122,7 @@ function App() {
     setRefresh((n) => n + 1)
   }
 
-  function canDelete(team) {
+  function canModify(team) {
     return user && (user.role === 'admin' || team.ownerId === user.id)
   }
 
@@ -131,7 +153,7 @@ function App() {
       <Container maxWidth="md" sx={{ py: 4 }}>
         {user && (
           <Box sx={{ mb: 2 }}>
-            <Button variant="contained" onClick={() => setTeamDialogOpen(true)}>
+            <Button variant="contained" onClick={() => openTeamDialog()}>
               Добавить команду
             </Button>
           </Box>
@@ -166,14 +188,19 @@ function App() {
                     <TableCell align="right">{team.maxPlayers}</TableCell>
                     {user && (
                       <TableCell align="right">
-                        {canDelete(team) && (
-                          <Button
-                            size="small"
-                            color="error"
-                            onClick={() => setTeamToDelete(team)}
-                          >
-                            Удалить
-                          </Button>
+                        {canModify(team) && (
+                          <>
+                            <Button size="small" onClick={() => openTeamDialog(team)}>
+                              Изменить
+                            </Button>
+                            <Button
+                              size="small"
+                              color="error"
+                              onClick={() => setTeamToDelete(team)}
+                            >
+                              Удалить
+                            </Button>
+                          </>
                         )}
                       </TableCell>
                     )}
@@ -192,17 +219,18 @@ function App() {
       />
 
       <TeamDialog
-        open={teamDialogOpen}
-        onClose={() => setTeamDialogOpen(false)}
-        onSave={handleCreateTeam}
+        key={teamDialog.key}
+        open={teamDialog.open}
+        team={teamDialog.team}
+        onClose={closeTeamDialog}
+        onSave={handleSaveTeam}
       />
 
       <Dialog open={teamToDelete !== null} onClose={() => setTeamToDelete(null)}>
         <DialogTitle>Удалить команду?</DialogTitle>
         <DialogContent>
           <DialogContentText>
-            Команда «{teamToDelete?.name}» и все её игроки будут удалены без возможности
-            восстановления.
+            {`Команда «${teamToDelete?.name ?? ''}» и все её игроки будут удалены без возможности восстановления.`}
           </DialogContentText>
         </DialogContent>
         <DialogActions>

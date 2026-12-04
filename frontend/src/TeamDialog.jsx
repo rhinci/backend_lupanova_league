@@ -10,10 +10,14 @@ import {
   TextField,
 } from '@mui/material'
 
-function TeamDialog({ open, onClose, onSave }) {
-  const [name, setName] = useState('')
-  const [city, setCity] = useState('')
-  const [maxPlayers, setMaxPlayers] = useState('')
+function TeamDialog({ open, onClose, onSave, team }) {
+  const editing = team !== null && team !== undefined
+
+  const [name, setName] = useState(team?.name ?? '')
+  const [city, setCity] = useState(team?.city ?? '')
+  const [maxPlayers, setMaxPlayers] = useState(
+    team?.maxPlayers !== undefined ? String(team.maxPlayers) : '',
+  )
   const [error, setError] = useState(null)
   const [busy, setBusy] = useState(false)
 
@@ -27,9 +31,6 @@ function TeamDialog({ open, onClose, onSave }) {
         city,
         maxPlayers: maxPlayers === '' ? null : Number(maxPlayers),
       })
-      setName('')
-      setCity('')
-      setMaxPlayers('')
       onClose()
     } catch (err) {
       setError(err)
@@ -41,7 +42,7 @@ function TeamDialog({ open, onClose, onSave }) {
   return (
     <Dialog open={open} onClose={onClose} fullWidth maxWidth="xs">
       <form onSubmit={handleSubmit}>
-        <DialogTitle>Новая команда</DialogTitle>
+        <DialogTitle>{editing ? 'Редактирование команды' : 'Новая команда'}</DialogTitle>
         <DialogContent>
           <Stack spacing={2} sx={{ pt: 1 }}>
             {error && <Alert severity="error">{error.message}</Alert>}
@@ -75,7 +76,7 @@ function TeamDialog({ open, onClose, onSave }) {
             Отмена
           </Button>
           <Button type="submit" variant="contained" disabled={busy}>
-            Создать
+            {editing ? 'Сохранить' : 'Создать'}
           </Button>
         </DialogActions>
       </form>
