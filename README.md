@@ -53,6 +53,16 @@ cp .env.example .env
 
 Документация API (Swagger UI): `http://localhost:8000/docs`.
 
+4. Запустить страницу (нужен Node.js 20 или новее), в отдельном терминале:
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Страница работает на `http://localhost:5173` и обращается к API на `http://localhost:8000`. Адрес бэкенда можно поменять переменной `VITE_API_URL`, а адрес страницы, которой разрешён доступ к API (CORS), переменной `CORS_ALLOWED_ORIGINS` в `.env` бэкенда.
+
 ## Эндпоинты
 
 | Метод | Путь | Что делает | Ответ |
@@ -69,6 +79,9 @@ cp .env.example .env
 | POST | `/auth/register` | Регистрация | 201; 400; 409 |
 | POST | `/auth/login` | Вход, выдаёт `access_token` (JWT) | 200; 400; 401; 429 |
 | GET | `/auth/me` | Текущий пользователь | 200; 401 |
+| POST | `/auth/session` | Вход через cookie, в ответе `csrf_token` | 200; 400; 401; 429 |
+| POST | `/auth/logout` | Выход, стирает cookie | 204 |
+| GET | `/auth/csrf` | Новый CSRF-токен для вошедшего через cookie | 200; 401 |
 
 ## Пользователи и доступ
 
@@ -153,6 +166,18 @@ erDiagram
     }
 ```
 
+## Страница и безопасность в браузере
+
+- Фронтенд: React + Vite + MUI, папка `frontend`.
+- CORS: бэкенд принимает запросы только с адреса из `CORS_ALLOWED_ORIGINS`. Страница и бэкенд на разных портах, то есть это разные origin, и без этого браузер не отдал бы странице ответы API.
+- XSS: данные из базы выводятся как текст (`{team.name}` в React), `dangerouslySetInnerHTML` не используется.
+- Вход через cookie: `POST /auth/session` ставит cookie `session` с флагами `HttpOnly` (скрипт её не читает) и `SameSite=Strict`. Токена в `localStorage` нет. Выход: `POST /auth/logout`. После обновления страницы вход сохраняется.
+- Защита от CSRF: запросы с cookie, которые меняют данные, должны нести заголовок `X-CSRF-Token` (HMAC от сессии с секретом сервера). Без него ответ 403. Для запросов с `Authorization` (Basic, Bearer) токен не нужен: браузер такие заголовки сам не добавляет.
+- Cookie уходит на другой порт, потому что `localhost:5173` и `localhost:8000` для `SameSite` один сайт; в запросах страницы стоит `credentials: 'include'`, а в CORS `allowCredentials(true)` и конкретный origin.
+- Флаг `Secure` включается переменной `COOKIE_SECURE=true` (нужен при HTTPS).
+- Заголовки: API отдаёт `X-Content-Type-Options: nosniff` (фильтр `SecurityHeadersFilter`), у страницы `Content-Security-Policy` без `'unsafe-inline'` в `script-src` (настроен в `frontend/vite.config.js`).
+- Страница с CSP запускается сборкой: `npm run build && npm run preview` (порт 5173). Для разработки: `npm run dev`.
+
 ## Интерфейс
 
-<!-- С лабы 4: скриншот, например ![Интерфейс](docs/screenshot.png) -->
+![Интерфейс](docs/screenshot.png)
