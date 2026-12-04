@@ -102,3 +102,19 @@ export function deleteTeam(id, token) {
 export function updateTeam(id, team, token) {
   return apiRequest(`/api/teams/${id}`, { method: "PATCH", body: team, token });
 }
+
+export function getTeam(id) {
+  return apiRequest(`/api/teams/${id}`);
+}
+
+export function getPlayers(teamId) {
+  return apiRequest(`/api/teams/${teamId}/players`);
+}
+
+export function createPlayer(teamId, player, token) {
+  return apiRequest(`/api/teams/${teamId}/players`, {
+    method: "POST",
+    body: player,
+    token,
+  });
+}
