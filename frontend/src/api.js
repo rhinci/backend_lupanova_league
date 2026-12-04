@@ -8,6 +8,22 @@ export class ApiError extends Error {
   }
 }
 
+const FALLBACK_TEXT = {
+  400: "Некорректные данные",
+  401: "Требуется вход",
+  403: "Недостаточно прав для этого действия",
+  404: "Запись не найдена",
+  409: "Конфликт данных",
+  429: "Слишком много запросов, попробуйте позже",
+};
+
+function errorText(status, data) {
+  if (status >= 500) {
+    return "Ошибка на сервере, попробуйте позже";
+  }
+  return data?.error ?? FALLBACK_TEXT[status] ?? "Неизвестная ошибка";
+}
+
 export async function apiRequest(path, { method = "GET", body, token } = {}) {
   const headers = {};
   if (body !== undefined) {
@@ -45,7 +61,7 @@ export async function apiRequest(path, { method = "GET", body, token } = {}) {
   if (!response.ok) {
     throw new ApiError(
       response.status,
-      data?.error ?? "Неизвестная ошибка",
+      errorText(response.status, data),
       data?.field ?? null,
     );
   }
@@ -73,4 +89,12 @@ export async function login(username, password) {
 
 export function getMe(token) {
   return apiRequest("/auth/me", { token });
+}
+
+export function createTeam(team, token) {
+  return apiRequest("/api/teams", { method: "POST", body: team, token });
+}
+
+export function deleteTeam(id, token) {
+  return apiRequest(`/api/teams/${id}`, { method: "DELETE", token });
 }
