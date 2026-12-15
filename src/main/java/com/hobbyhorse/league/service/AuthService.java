@@ -62,6 +62,16 @@ public class AuthService {
         return authenticateBasic(header);
     }
 
+        /** Пользователь по токену из cookie; null, если токен недействителен или просрочен. */
+    public User authenticateSession(String token) {
+        try {
+            String username = jwtService.parseUsername(token);
+            return userRepository.findByUsername(username).orElse(null);
+        } catch (JwtException | IllegalArgumentException e) {
+            return null;
+        }
+    }
+
     private User authenticateBearer(String token) {
         String username;
         try {
