@@ -32,6 +32,8 @@ services:
       - "5173:80"
     depends_on:
       - backend
+  reports:
+    build: ./reports
 
 volumes:
   pgdata:
