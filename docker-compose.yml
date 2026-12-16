@@ -20,6 +20,7 @@ services:
     env_file: .env
     environment:
       DB_URL: jdbc:postgresql://postgres:5432/league
+      REPORTS_URL: http://reports:9000
     depends_on:
       postgres:
         condition: service_healthy

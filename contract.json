@@ -55,5 +55,15 @@
     "token_field": "access_token",
     "owner_field": "ownerId",
     "admin": { "username": "admin", "password": "admin-test-pass" }
+  },
+  "compose_service": "backend",
+  "second_service": {
+    "name": "reports",
+    "trigger": {
+      "method": "POST",
+      "path": "/api/teams/{id}/players",
+      "body": { "fullName": "Иванов Иван", "number": 7, "birthDate": "2005-03-14" }
+    },
+    "expect_when_down": [502, 503, 504]
   }
 }
