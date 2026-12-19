@@ -67,5 +67,6 @@
     },
     "expect_when_down": [502, 503, 504]
   },
-  "cache": { "path": "/api/teams/stats", "header": "X-Cache" }
+  "cache": { "path": "/api/teams/stats", "header": "X-Cache" },
+  "public_url": "https://flying-measured-ccd-lamp.trycloudflare.com/"
 }
