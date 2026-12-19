@@ -77,7 +77,7 @@ function App() {
             to="/"
             sx={{ flexGrow: 1, color: 'inherit', textDecoration: 'none' }}
           >
-            Спортивная лига
+            Спортивная лига по хоббихорсингу
           </Typography>
           {!restoring &&
             (user ? (

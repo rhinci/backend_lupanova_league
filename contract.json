@@ -66,5 +66,6 @@
       "body": { "fullName": "Иванов Иван", "number": 7, "birthDate": "2005-03-14" }
     },
     "expect_when_down": [502, 503, 504]
-  }
+  },
+  "cache": { "path": "/api/teams/stats", "header": "X-Cache" }
 }

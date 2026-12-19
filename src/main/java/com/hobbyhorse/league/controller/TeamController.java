@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.http.ResponseEntity;
 
 import com.hobbyhorse.league.model.Team;
 import com.hobbyhorse.league.model.TeamStats;
@@ -22,12 +23,14 @@ import com.hobbyhorse.league.error.BadRequestException;
 import com.hobbyhorse.league.model.User;
 import com.hobbyhorse.league.security.AuthInterceptor;
 import com.hobbyhorse.league.security.AccessPolicy;
+import com.hobbyhorse.league.cache.StatsCache;
 
 import jakarta.validation.Valid;
 import java.util.Set;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validator;
 import jakarta.servlet.http.HttpServletRequest;
+
 
 @RestController
 @RequestMapping("/api/teams")
@@ -36,12 +39,14 @@ public class TeamController {
     private final TeamRepository teamRepository;
     private final Validator validator;
     private final AccessPolicy accessPolicy;
+    private final StatsCache statsCache;
 
     public TeamController(TeamRepository teamRepository, Validator validator,
-                          AccessPolicy accessPolicy) {
+                          AccessPolicy accessPolicy, StatsCache statsCache) {
         this.teamRepository = teamRepository;
         this.validator = validator;
         this.accessPolicy = accessPolicy;
+        this.statsCache = statsCache;
     }
 
     @PostMapping
@@ -50,7 +55,9 @@ public class TeamController {
         User user = (User) request.getAttribute(AuthInterceptor.CURRENT_USER);
         team.setId(null);
         team.setOwnerId(user.getId());
-        return teamRepository.save(team);
+        Team saved = teamRepository.save(team);
+        statsCache.evict();
+        return saved;
     }
 
     @GetMapping
@@ -77,8 +84,14 @@ public class TeamController {
     }
 
     @GetMapping("/stats")
-    public List<TeamStats> stats() {
-        return teamRepository.stats();
+    public ResponseEntity<List<TeamStats>> stats() {
+        List<TeamStats> cached = statsCache.get();
+        if (cached != null) {
+            return ResponseEntity.ok().header("X-Cache", "HIT").body(cached);
+        }
+        List<TeamStats> fresh = teamRepository.stats();
+        statsCache.put(fresh);
+        return ResponseEntity.ok().header("X-Cache", "MISS").body(fresh);
     }
 
     @GetMapping("/{id}")
@@ -106,7 +119,9 @@ public class TeamController {
             throw new BadRequestException(
                     violation.getMessage(), violation.getPropertyPath().toString());
         }
-        return teamRepository.save(updated);
+        Team saved = teamRepository.save(updated);
+        statsCache.evict();
+        return saved;
     }
 
     @DeleteMapping("/{id}")
@@ -115,6 +130,7 @@ public class TeamController {
         Team current = findOrThrow(id);
         accessPolicy.checkCanModify(request, current);
         teamRepository.deleteById(id);
+        statsCache.evict();
     }
 
     private Team findOrThrow(Long id) {
