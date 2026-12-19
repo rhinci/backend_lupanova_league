@@ -1,4 +1,7 @@
 package com.hobbyhorse.league.model;
 
-public record TeamStats(Long teamId, String name, String city, int playersCount, Double averageAge) {
+import java.io.Serializable;
+
+public record TeamStats(Long teamId, String name, String city, int playersCount, Double averageAge)
+        implements Serializable {
 }
